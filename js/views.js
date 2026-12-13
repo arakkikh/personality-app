@@ -1,11 +1,27 @@
-// 結果画面のHTMLを組み立てる（表示する文章はすべてJSONから読み込む）
+// 結果画面のHTMLを組み立てる（表示する文章はすべてJSONと characters.js から読み込む）
+// キャラは <canvas data-sprite="..."> として出力し、表示後に pixel-art.js の hydrateSprites() で描く
 import { levelOf, compareTypes } from './scoring.js';
+import { TYPE_CHARACTERS, GUARDIANS, GROUPS, groupOf } from './characters.js';
 
 export const escapeHTML = (str) =>
   String(str).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 const formatDate = (iso) =>
   new Date(iso).toLocaleDateString('ja-JP', { year: 'numeric', month: 'numeric', day: 'numeric' });
+
+/** 守護キャラのポーズ：50点以上なら「高い」ポーズ */
+export const guardianPose = (score) => (score >= 50 ? 'high' : 'low');
+
+/** タイプのテーマカラー（グループ色） */
+export const typeTone = (code) => GROUPS[groupOf(code)].color;
+
+/** Big Five で一番高い因子（同点なら因子の並び順で先のもの） */
+export function mainFactor(scores, order) {
+  return order.reduce((best, k) => (scores[k] > scores[best] ? k : best), order[0]);
+}
+
+// 表示の順番：キャラ → スコア → 解説（--d で少しずつ遅らせて、ふわっと出す）
+const delay = (sec) => `style="--d:${sec}s"`;
 
 // ===== 共通部品：4軸の％バー =====
 export function axisRows(axes) {
@@ -48,24 +64,33 @@ const typeLabel = (types, code) => `${code}「${escapeHTML(types[code]?.name ?? 
  */
 export function bigFiveResultHTML({ scores, factorsData, types, estimated, latestType16 }) {
   const { order, factors, levels } = factorsData;
+  const main = mainFactor(scores, order);
+  const mg = GUARDIANS[main];
+  const mainPose = guardianPose(scores[main]);
 
-  const cards = order.map((key) => {
+  const cards = order.map((key, i) => {
     const f = factors[key];
+    const g = GUARDIANS[key];
     const score = scores[key];
     const level = levelOf(score, levels);
+    const pose = guardianPose(score);
     const side = (type, heading) => `
       <div class="trait ${level === type ? 'is-you' : ''}">
         <div class="trait-h">${heading}${level === type ? '<span class="you-tag">あなたはこちら寄り</span>' : ''}</div>
         <p>${escapeHTML(f[type])}</p>
       </div>`;
     return `
-      <article class="card factor-card">
+      <article class="card factor-card reveal" style="--fc:var(${g.accent});--d:${(1.1 + i * 0.12).toFixed(2)}s">
         <div class="factor-head">
-          <span class="factor-name">${escapeHTML(f.name)}</span>
-          <span class="badge badge-${level}">${levels[level].label}</span>
+          <div class="stage"><canvas data-sprite="guardian:${key}:${pose}" aria-label="${escapeHTML(g.title)}${escapeHTML(g.name)}"></canvas></div>
+          <div class="factor-title">
+            <span class="factor-name">${escapeHTML(f.name)}<span class="badge badge-${level}">${levels[level].label}</span></span>
+            <span class="guardian-name">守護キャラ：<span class="nw">${escapeHTML(g.title)}</span> <span class="nw">${escapeHTML(g.name)}</span></span>
+          </div>
           <span class="factor-score">${score}</span>
         </div>
         <div class="score-track"><div class="score-fill" style="width:${score}%"></div></div>
+        <p class="guardian-line">「${escapeHTML(g[pose].line)}」</p>
         <p class="factor-summary">${escapeHTML(f.summary)}</p>
         ${level === 'mid' ? `<p class="mid-note">${escapeHTML(f.mid)}</p>` : ''}
         ${side('high', '高い人の特徴')}
@@ -73,6 +98,7 @@ export function bigFiveResultHTML({ scores, factorsData, types, estimated, lates
       </article>`;
   }).join('');
 
+  const estChar = TYPE_CHARACTERS[estimated.code];
   const est = types[estimated.code];
   const match = latestType16
     ? matchBlock(latestType16, estimated,
@@ -80,20 +106,37 @@ export function bigFiveResultHTML({ scores, factorsData, types, estimated, lates
     : '<p class="hint">16タイプ診断も受けると、この推定との一致度が表示されます。</p>';
 
   return `
-    <div class="chart-box"><canvas id="radar" aria-label="Big Five のレーダーチャート" role="img"></canvas></div>
-    <p class="hint">点数は「平均的な人と比べた順位」ではなく、回答の傾きを0〜100に換算したものです（50が中間）。</p>
+    <article class="card char-hero" style="--tone:var(${mg.accent})">
+      <span class="char-label reveal" ${delay(0.5)}>あなたのメインキャラ</span>
+      <div class="stage"><canvas data-sprite="guardian:${main}:${mainPose}" aria-label="${escapeHTML(mg.title)}${escapeHTML(mg.name)}"></canvas></div>
+      <div class="reveal" ${delay(0.55)}>
+        <div class="type-name">${escapeHTML(mg.title)} ${escapeHTML(mg.name)}</div>
+        <div class="char-name">いちばん高い因子：${escapeHTML(factors[main].name)} <b class="num">${scores[main]}</b></div>
+        <p class="bubble">${escapeHTML(mg[mainPose].line)}</p>
+      </div>
+    </article>
 
-    <h3 class="section-h">因子ごとの解説</h3>
+    <h3 class="section-h reveal" ${delay(0.8)}>5つの因子のバランス</h3>
+    <div class="reveal" ${delay(0.85)}>
+      <div class="chart-box"><canvas id="radar" aria-label="Big Five のレーダーチャート" role="img"></canvas></div>
+      <p class="hint">点数は「平均的な人と比べた順位」ではなく、回答の傾きを0〜100に換算したものです（50が中間）。守護キャラは、50点以上なら「高い」、50点未満なら「低い」ときの姿で登場します。</p>
+    </div>
+
+    <h3 class="section-h reveal" ${delay(1.05)}>因子ごとの解説</h3>
     <div class="stack">${cards}</div>
 
-    <h3 class="section-h">近い16タイプ（推定）</h3>
-    <article class="card">
+    <h3 class="section-h reveal" ${delay(1.8)}>近い16タイプ（推定）</h3>
+    <article class="card reveal" style="--tone:${typeTone(estimated.code)};--d:1.85s">
       <div class="type-mini">
-        <span class="type-code-sm">${estimated.code}</span>
-        <span class="type-name-sm">${escapeHTML(est?.name ?? '')}</span>
+        <div class="stage"><canvas data-sprite="type:${estimated.code}"></canvas></div>
+        <div>
+          <span class="type-code-sm">${estimated.code}</span>
+          <span class="type-name-sm">${escapeHTML(est?.name ?? '')}</span>
+          <div class="guardian-name">${escapeHTML(estChar?.name ?? '')}（${escapeHTML(estChar?.race ?? '')}）</div>
+        </div>
       </div>
       <p class="factor-summary">${escapeHTML(est?.catch ?? '')}</p>
-      ${axisRows(estimated.axes)}
+      <div style="margin-top:14px">${axisRows(estimated.axes)}</div>
       <p class="hint">外向性→E/I、開放性→S/N、協調性→T/F、誠実性→J/P の対応から推定しています。情緒安定性は対応する軸がないため使っていません。</p>
       ${match}
     </article>`;
@@ -105,40 +148,51 @@ export function bigFiveResultHTML({ scores, factorsData, types, estimated, lates
  */
 export function type16ResultHTML({ result, types, estimated, latestBigFive }) {
   const t = types[result.code];
+  const c = TYPE_CHARACTERS[result.code];
+  const g = GROUPS[groupOf(result.code)];
   const list = (arr) => `<ul class="list">${arr.map((s) => `<li>${escapeHTML(s)}</li>`).join('')}</ul>`;
   const balancedNote = result.axes.some((a) => a.balanced)
     ? '<p class="hint">ちょうど50%の軸は「バランス型」です。タイプ名の文字は、便宜上 I・N・F・P 側で表示しています。</p>'
     : '';
 
   const match = estimated
-    ? `<h3 class="section-h">Big Five との一致度</h3>
-       <article class="card">
-         <p class="factor-summary">${formatDate(latestBigFive.date)}の${escapeHTML(latestBigFive.title)}から推定したタイプは ${typeLabel(types, estimated.code)} です。</p>
+    ? `<h3 class="section-h reveal" ${delay(1.6)}>Big Five との一致度</h3>
+       <article class="card reveal" ${delay(1.65)}>
+         <p class="factor-summary" style="margin-top:0">${formatDate(latestBigFive.date)}の${escapeHTML(latestBigFive.title)}から推定したタイプは ${typeLabel(types, estimated.code)} です。</p>
          ${matchBlock(result, estimated, '一致度は、4つの軸の％がどれだけ近いかで計算しています。')}
        </article>`
-    : '<p class="hint">Big Five 診断も受けると、2つの診断の一致度が表示されます。</p>';
+    : `<p class="hint reveal" ${delay(1.6)}>Big Five 診断も受けると、2つの診断の一致度が表示されます。</p>`;
 
   return `
-    <article class="card type-hero">
-      <div class="type-code">${result.code}</div>
-      <div class="type-name">${escapeHTML(t.name)}</div>
-      <p class="type-catch">${escapeHTML(t.catch)}</p>
+    <article class="card char-hero">
+      <span class="char-label reveal" ${delay(0.5)}>${escapeHTML(g.name)}（${groupOf(result.code)}）</span>
+      <div class="stage"><canvas data-sprite="type:${result.code}" aria-label="${escapeHTML(c.name)}"></canvas></div>
+      <div class="reveal" ${delay(0.55)}>
+        <div class="type-code">${result.code}</div>
+        <div class="type-name">${escapeHTML(t.name)}</div>
+        <div class="char-name">${escapeHTML(c.name)} ― ${escapeHTML(c.race)}</div>
+        <p class="bubble">${escapeHTML(c.line)}</p>
+        <dl class="traits2">
+          <div><dt>得意技</dt><dd>${escapeHTML(c.skill)}</dd></div>
+          <div><dt>弱点</dt><dd>${escapeHTML(c.weakness)}</dd></div>
+        </dl>
+      </div>
     </article>
 
-    <h3 class="section-h">4つの軸の傾き</h3>
-    <article class="card">${axisRows(result.axes)}${balancedNote}</article>
+    <h3 class="section-h reveal" ${delay(0.8)}>4つの軸の傾き</h3>
+    <article class="card reveal" ${delay(0.85)}>${axisRows(result.axes)}${balancedNote}</article>
 
-    <h3 class="section-h">特徴</h3>
-    <article class="card"><p class="body-text">${escapeHTML(t.description)}</p></article>
+    <h3 class="section-h reveal" ${delay(1.05)}>特徴</h3>
+    <article class="card reveal" ${delay(1.1)}><p class="body-text">${escapeHTML(t.description)}</p><p class="type-catch">${escapeHTML(t.catch)}</p></article>
 
-    <h3 class="section-h">強み</h3>
-    <article class="card">${list(t.strengths)}</article>
+    <h3 class="section-h reveal" ${delay(1.2)}>強み</h3>
+    <article class="card reveal" ${delay(1.25)}>${list(t.strengths)}</article>
 
-    <h3 class="section-h">注意点</h3>
-    <article class="card">${list(t.cautions)}</article>
+    <h3 class="section-h reveal" ${delay(1.3)}>注意点</h3>
+    <article class="card reveal" ${delay(1.35)}>${list(t.cautions)}</article>
 
-    <h3 class="section-h">向いている働き方</h3>
-    <article class="card">${list(t.work)}</article>
+    <h3 class="section-h reveal" ${delay(1.4)}>向いている働き方</h3>
+    <article class="card reveal" ${delay(1.45)}>${list(t.work)}</article>
 
     ${match}
     <p class="notice">16タイプ診断は独自の質問によるもので、公式MBTI®とは関係ありません。</p>`;
@@ -168,9 +222,19 @@ function selectHTML(id, list, selectedId) {
 
 const signed = (n) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '±0');
 
+// 履歴アイコン：16タイプはそのキャラ、Big Five はメインキャラ（いちばん高い因子の守護キャラ）
+const BF_ORDER = ['E', 'A', 'C', 'S', 'O'];
+function iconRef(r) {
+  if (r.kind === 'type16') return `type:${r.code}`;
+  const k = mainFactor(r.scores, BF_ORDER);
+  return `guardian:${k}:${guardianPose(r.scores[k])}`;
+}
+const iconTone = (r) => (r.kind === 'type16' ? typeTone(r.code) : `var(${GUARDIANS[mainFactor(r.scores, BF_ORDER)].accent})`);
+
 function listHTML(list, summary) {
   return `<div class="history-list">${[...list].reverse().map((r) => `
-    <button class="history-item" type="button" data-open="${r.id}">
+    <button class="history-item" type="button" data-open="${r.id}" style="--tone:${iconTone(r)}">
+      <span class="h-icon"><canvas data-sprite="${iconRef(r)}"></canvas></span>
       <span class="h-main">
         <span class="h-title">${escapeHTML(formatDateTime(r.date))}</span><br>
         <span class="h-meta">${escapeHTML(shortTitle(r))}　${summary(r)}</span>
@@ -228,7 +292,7 @@ export function historyHTML({ kind, list, newerId, olderId, factorsData, axes })
         </details>
       </article>` : '<p class="hint">2回以上診断すると、日付ごとの比較と推移グラフが表示されます。</p>';
 
-    const summary = (r) => order.map((k) => `${factors[k].name.slice(0, 2)}${r.scores[k]}`).join(' ');
+    const summary = (r) => order.map((k) => `<span class="nw">${factors[k].name.slice(0, 2)}<span class="num">${r.scores[k]}</span></span>`).join(' ');
     return `${compare}<h3 class="section-h">すべての結果</h3>${listHTML(list, summary)}`;
   }
 

@@ -4,14 +4,20 @@ import {
   addResult, getHistory, getResult, clearHistory, nearestOf,
   getProgress, saveProgress, clearProgress, getTheme, setTheme,
 } from './storage.js';
-import { bigFiveResultHTML, type16ResultHTML, historyHTML, escapeHTML, shortDate, shortDateTime, formatDateTime } from './views.js';
+import {
+  bigFiveResultHTML, type16ResultHTML, historyHTML, escapeHTML, shortDate, shortDateTime, formatDateTime,
+  mainFactor, guardianPose, typeTone,
+} from './views.js';
+import { GUARDIANS } from './characters.js';
+import { hydrateSprites, resolveSprite, drawReveal } from './pixel-art.js';
 import { createResultImage, shareImage } from './share-image.js';
 
 // 診断の一覧（トップ画面のメニュー）
+// icon はメニューに出すキャラ、tone はそのアクセント色
 const TESTS = [
-  { id: 'bigfive-short', title: 'Big Five 簡易版', meta: '10問・約2分' },
-  { id: 'bigfive-full', title: 'Big Five 詳細版', meta: '50問・約8分' },
-  { id: 'type16-questions', title: '16タイプ診断（MBTI風）', meta: '40問・約6分' },
+  { id: 'bigfive-short', title: 'Big Five 簡易版', meta: '10問・約2分', icon: 'guardian:O:high', tone: 'var(--series-5)' },
+  { id: 'bigfive-full', title: 'Big Five 詳細版', meta: '50問・約8分', icon: 'guardian:E:high', tone: 'var(--series-1)' },
+  { id: 'type16-questions', title: '16タイプ診断（MBTI風）', meta: '40問・約6分', icon: 'type:ENTP', tone: '#2fc6d6' },
 ];
 
 // 7段階の選択肢（値が大きいほど「当てはまる」）
@@ -77,7 +83,8 @@ function renderHome() {
     const p = getProgress(t.id);
     const done = p ? Object.keys(p.answers).length : 0;
     return `
-      <button class="menu-card ${p ? 'has-progress' : ''}" type="button" data-start="${t.id}" data-resume="${p ? 1 : 0}">
+      <button class="menu-card ${p ? 'has-progress' : ''}" type="button" data-start="${t.id}" data-resume="${p ? 1 : 0}" style="--tone:${t.tone}">
+        <span class="menu-icon"><canvas data-sprite="${t.icon}" data-still></canvas></span>
         <span class="menu-title">${escapeHTML(t.title)}</span>
         <span class="menu-meta">${escapeHTML(t.meta)}</span>
         ${p ? `<span class="resume">続きから再開（${done}問回答済み）</span>` : ''}
@@ -88,6 +95,7 @@ function renderHome() {
   const n = getHistory().length;
   $('history-count').textContent = n ? `${n}件の結果を日付ごとに比較` : 'まだ結果はありません';
   showScreen('home');
+  hydrateSprites(document.getElementById('screen-home'));
 }
 
 // ===== 診断の開始 =====
@@ -120,6 +128,7 @@ function renderQuestion() {
   $('progress-bar').style.width = `${(state.index / total) * 100}%`;
   $('question-text').textContent = item.text;
   $('btn-back').disabled = state.index === 0;
+  updateSilhouette();
 
   const box = $('choices');
   box.innerHTML = '';
@@ -145,6 +154,7 @@ function answer(itemId, value, btn) {
   for (const el of $('choices').children) el.classList.remove('selected');
   btn.classList.add('selected');
   $('progress-bar').style.width = `${((state.index + 1) / state.test.items.length) * 100}%`;
+  updateSilhouette();
 
   const isLast = state.index >= state.test.items.length - 1;
   // 途中保存（回答するたびに保存。最後の問題なら結果の保存に進む）
@@ -159,6 +169,34 @@ function answer(itemId, value, btn) {
       finishTest();
     }
   }, 220);
+}
+
+// ===== シルエット：ここまでの回答から暫定のキャラを選び、回答が進むほど色を付ける =====
+function provisionalSprite() {
+  const { test, answers, common } = state;
+  if (test.kind === 'bigfive') {
+    const raw = scoreBigFive(test.items, answers, test.scale);
+    const scores = Object.fromEntries(common.factorsData.order.map((k) => [k, raw[k]?.score ?? 50]));
+    const key = mainFactor(scores, common.factorsData.order);
+    return { ref: `guardian:${key}:${guardianPose(scores[key])}`, tone: `var(${GUARDIANS[key].accent})` };
+  }
+  const { code } = scoreType16(test, answers);
+  return { ref: `type:${code}`, tone: typeTone(code) };
+}
+
+function updateSilhouette() {
+  const done = Object.keys(state.answers).length;
+  const ratio = done / state.test.items.length;
+  const { ref, tone } = provisionalSprite();
+  const shadow = getComputedStyle(document.documentElement).getPropertyValue('--sprite-shadow').trim();
+  drawReveal($('silhouette'), resolveSprite(ref), ratio, shadow);
+  // 色のヒントは、3割ほど答えてから出す（それまでは共通のアクセント色）
+  $('screen-quiz').style.setProperty('--tone', ratio >= 0.3 ? tone : 'var(--accent)');
+  $('silhouette-hint').textContent =
+    ratio === 0 ? '答えるほど、あなたのキャラが姿を現します'
+    : ratio < 0.5 ? 'だれかの影が見えてきた……'
+    : ratio < 0.85 ? 'だんだん姿がはっきりしてきた！'
+    : 'もうすぐ会えそう！';
 }
 
 function goBack() {
@@ -196,7 +234,10 @@ function showResult(record, { fromHistory = false } = {}) {
     const estimated = estimateTypeFromBigFive(record.scores, axes);
     const latestType16 = nearestOf('type16', record.date); // 日時が最も近い16タイプの結果と比べる
     $('result-body').innerHTML = bigFiveResultHTML({ scores: record.scores, factorsData, types, estimated, latestType16 });
+    const main = mainFactor(record.scores, factorsData.order);
+    $('screen-result').style.setProperty('--tone', `var(${GUARDIANS[main].accent})`);
     showScreen('result');
+    hydrateSprites($('result-body'));
     // 画面が表示されてから描かないとサイズが0になるため、表示後に描画する
     const { order, factors } = factorsData;
     drawRadar($('radar'), order.map((k) => factors[k].name), [{ label: 'あなた', data: order.map((k) => record.scores[k]) }]);
@@ -204,7 +245,9 @@ function showResult(record, { fromHistory = false } = {}) {
     const latestBigFive = nearestOf('bigfive', record.date);
     const estimated = latestBigFive ? estimateTypeFromBigFive(latestBigFive.scores, axes) : null;
     $('result-body').innerHTML = type16ResultHTML({ result: record, types, estimated, latestBigFive });
+    $('screen-result').style.setProperty('--tone', typeTone(record.code));
     showScreen('result');
+    hydrateSprites($('result-body'));
   }
 }
 
@@ -242,6 +285,7 @@ function renderHistory() {
 
   $('history-body').innerHTML = historyHTML({ kind, list, newerId: cmp.newer, olderId: cmp.older, factorsData, axes });
   $('btn-clear-history').hidden = getHistory().length === 0;
+  hydrateSprites($('history-body'));
 
   if (list.length < 2) return;
   const byId = Object.fromEntries(list.map((r) => [r.id, r]));
@@ -309,6 +353,7 @@ function applyTheme(theme) {
   $('btn-theme').textContent = THEME_LABELS[theme];
   $('theme-color').content = getComputedStyle(root).getPropertyValue('--bg').trim();
   redrawAll(); // グラフの色を描き直す
+  if (state.test && !$('screen-quiz').hidden) updateSilhouette(); // シルエットの色も合わせる
 }
 
 function cycleTheme() {

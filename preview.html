@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>キャラクター試作（絵柄の確認用）</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700;900&display=swap" rel="stylesheet">
+  <style>
+    /* 絵柄の確認用ページ（アプリ本体からはリンクしない） */
+    :root { --bg: #15161a; --card: #1f2127; --text: #ececef; --muted: #9a9ca5; --line: #30323a; }
+    body.light { --bg: #f4f2ee; --card: #ffffff; --text: #1d1e21; --muted: #6b6e76; --line: #e4e1da; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); font-family: "Noto Sans JP", sans-serif; }
+    main { max-width: 560px; margin: 0 auto; padding: 24px 20px 48px; }
+    h1 { font-size: 22px; margin: 8px 0 4px; }
+    .lead { color: var(--muted); font-size: 14px; margin: 0 0 20px; }
+    .toggle { float: right; min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); color: var(--text); font: inherit; font-size: 14px; }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 20px; margin-bottom: 16px; }
+    .stage { display: flex; justify-content: center; gap: 12px; padding: 12px 0 4px; border-radius: 16px;
+             background: radial-gradient(circle at 50% 60%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 70%); }
+    canvas.pixel { width: 192px; height: 198px; image-rendering: pixelated; image-rendering: crisp-edges; }
+    .pair canvas.pixel { width: 144px; height: 148.5px; }
+    .pair figure { margin: 0; text-align: center; }
+    .pair figcaption { font-size: 12px; color: var(--muted); }
+    .tag { display: inline-block; font-size: 12px; font-weight: 700; padding: 2px 10px; border-radius: 999px; background: var(--accent); color: #111; }
+    .name { font-size: 22px; font-weight: 900; margin: 8px 0 0; }
+    .name small { font-size: 14px; font-weight: 400; color: var(--muted); margin-left: 6px; }
+    .line { margin: 6px 0 12px; font-size: 15px; }
+    dl { margin: 0; display: grid; gap: 8px; }
+    dt { font-size: 12px; color: var(--muted); }
+    dd { margin: 0; font-size: 14px; }
+    code { font-family: ui-monospace, Menlo, monospace; }
+  </style>
+</head>
+<body>
+  <main>
+    <button class="toggle" type="button" onclick="document.body.classList.toggle('light')">ライト／ダーク</button>
+    <h1>キャラクター試作</h1>
+    <p class="lead">全キャラの確認用です（32×32ドット・2コマ待機モーション）。</p>
+    <div id="list"></div>
+  </main>
+  <script type="module">
+    import { TYPE_CHARACTERS, GUARDIANS, GROUPS, groupOf } from './js/characters.js';
+    const FACTOR_NAMES = { E: '外向性', A: '協調性', C: '誠実性', S: '情緒安定性', O: '開放性' };
+    const FACTOR_COLORS = { E: '#257de0', A: '#f47230', C: '#00b894', S: '#f2a600', O: '#ee7fac' };
+    import { createSprite } from './js/pixel-art.js';
+
+    const list = document.getElementById('list');
+    const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+    const order = Object.values(GROUPS).flatMap((g) => g.types);
+    for (const code of order) {
+      const c = TYPE_CHARACTERS[code];
+      const g = GROUPS[groupOf(code)];
+      const card = document.createElement('article');
+      card.className = 'card';
+      card.style.setProperty('--accent', g.color);
+      card.innerHTML = `
+        <span class="tag">${g.name}（${groupOf(code)}）</span>
+        <div class="stage"></div>
+        <p class="name">${code} ${esc(c.name)}<small>${esc(c.race)}</small></p>
+        <p class="line">「${esc(c.line)}」</p>
+        <dl><dt>得意技</dt><dd>${esc(c.skill)}</dd><dt>弱点</dt><dd>${esc(c.weakness)}</dd></dl>`;
+      card.querySelector('.stage').append(createSprite(c));
+      list.append(card);
+    }
+
+    for (const [key, g] of Object.entries(GUARDIANS)) {
+      const card = document.createElement('article');
+      card.className = 'card';
+      card.style.setProperty('--accent', FACTOR_COLORS[key]);
+      card.innerHTML = `
+        <span class="tag">Big Five ${FACTOR_NAMES[key]}の守護キャラ</span>
+        <div class="stage pair"></div>
+        <p class="name">${esc(g.name)}<small>${esc(g.title)}</small></p>
+        <dl><dt>スコアが高いとき</dt><dd>「${esc(g.high.line)}」</dd><dt>スコアが低いとき</dt><dd>「${esc(g.low.line)}」</dd></dl>`;
+      const stage = card.querySelector('.stage');
+      for (const [pose, label] of [['high', '高いとき'], ['low', '低いとき']]) {
+        const fig = document.createElement('figure');
+        fig.append(createSprite({ palette: g.palette, pixels: g[pose].pixels }));
+        fig.insertAdjacentHTML('beforeend', `<figcaption>${label}</figcaption>`);
+        stage.append(fig);
+      }
+      list.append(card);
+    }
+  </script>
+</body>
+</html>

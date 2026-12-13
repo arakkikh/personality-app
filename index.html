@@ -13,6 +13,10 @@
       if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
     } catch (e) {}
   </script>
+  <!-- フォント：本文は Noto Sans JP、数字は等幅の DM Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@500&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -22,15 +26,23 @@
       <div class="home-top">
         <button id="btn-theme" class="theme-btn" type="button" aria-label="表示テーマを切り替える">表示：自動</button>
       </div>
-      <header class="home-header">
+      <header class="home-header home-hero">
+        <!-- 4グループの代表キャラ -->
+        <div class="hero-cast" aria-hidden="true">
+          <div class="stage" style="--tone:#2fc6d6"><canvas data-sprite="type:INTJ"></canvas></div>
+          <div class="stage" style="--tone:#f2709f"><canvas data-sprite="type:ENFP"></canvas></div>
+          <div class="stage" style="--tone:#e8b840"><canvas data-sprite="type:ISTJ"></canvas></div>
+          <div class="stage" style="--tone:#f06a3c"><canvas data-sprite="type:ESTP"></canvas></div>
+        </div>
         <h1>性格診断</h1>
-        <p class="lead">Big Five と 16タイプ（MBTI風）で、自分の傾向を知る。</p>
+        <p class="lead">Big Five と 16タイプ（MBTI風）で、あなたの中のキャラクターに出会う。</p>
       </header>
 
       <!-- 診断メニュー（js/app.js で描画。途中保存があれば「続きから」を表示） -->
       <div id="menu" class="menu"></div>
 
       <button id="btn-history" class="menu-card menu-history" type="button">
+        <span class="menu-icon"><canvas data-sprite="guardian:C:high"></canvas></span>
         <span class="menu-title">診断の履歴</span>
         <span id="history-count" class="menu-meta">過去の結果を日付ごとに比較</span>
       </button>
@@ -52,6 +64,10 @@
       <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100">
         <div id="progress-bar" class="progress-bar"></div>
       </div>
+
+      <!-- 回答に応じて少しずつ浮かび上がるシルエット -->
+      <div class="stage silhouette" aria-hidden="true"><canvas id="silhouette" class="pixel"></canvas></div>
+      <p id="silhouette-hint" class="silhouette-hint"></p>
 
       <p id="question-text" class="question"></p>
 
