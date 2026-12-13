@@ -118,6 +118,15 @@ export function estimateTypeFromBigFive(scores, defs) {
 }
 
 /**
+ * 4軸の％（E/S/T/J 寄りの割合）から、タイプの結果を組み立て直す。
+ * フレンドコードから復元するときに使う（50%ちょうどはバランス型として I/N/F/P 側）。
+ */
+export function type16FromPcts(pcts, defs) {
+  const axes = defs.map((def, i) => buildAxis(def, pcts[i], Math.sign(pcts[i] - 50)));
+  return { code: codeOf(axes), axes };
+}
+
+/**
  * 2つのタイプ結果の一致度。
  * - matches: 4文字のうち一致した数
  * - similarity: 軸ごとの％の差の平均を 100 から引いたもの（0〜100）

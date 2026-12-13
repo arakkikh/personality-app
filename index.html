@@ -41,11 +41,6 @@
       <!-- 診断メニュー（js/app.js で描画。途中保存があれば「続きから」を表示） -->
       <div id="menu" class="menu"></div>
 
-      <button id="btn-history" class="menu-card menu-history" type="button">
-        <span class="menu-icon"><canvas data-sprite="guardian:C:high"></canvas></span>
-        <span class="menu-title">診断の履歴</span>
-        <span id="history-count" class="menu-meta">過去の結果を日付ごとに比較</span>
-      </button>
 
       <p class="notice">
         この診断は医学的診断ではなく、自己理解のための目安です。<br>
@@ -82,6 +77,7 @@
       <p class="notice notice-top">この結果は医学的診断ではなく、自己理解のための目安です。</p>
 
       <div id="result-body"></div>
+      <div id="result-discover"></div>
 
       <button id="btn-image" class="btn-secondary" type="button">結果を画像で保存</button>
       <button id="btn-retry" class="btn-secondary" type="button">もう一度診断する</button>
@@ -91,10 +87,7 @@
 
     <!-- 履歴画面 -->
     <section id="screen-history" class="screen" hidden>
-      <div class="screen-top">
-        <button id="btn-history-home" class="btn-text" type="button">← トップ</button>
-      </div>
-      <h2 class="result-h">診断の履歴</h2>
+      <h2 class="page-h">診断の履歴</h2>
       <div class="tabs" role="tablist">
         <button class="tab active" type="button" role="tab" data-kind="bigfive">Big Five</button>
         <button class="tab" type="button" role="tab" data-kind="type16">16タイプ</button>
@@ -102,7 +95,74 @@
       <div id="history-body"></div>
       <button id="btn-clear-history" class="btn-danger-text" type="button">履歴をすべて削除</button>
     </section>
+
+    <!-- 図鑑 -->
+    <section id="screen-zukan" class="screen" hidden>
+      <h2 class="page-h">キャラクター図鑑</h2>
+      <div id="zukan-body"></div>
+    </section>
+
+    <!-- キャラの詳細 -->
+    <section id="screen-char" class="screen" hidden>
+      <div class="screen-top">
+        <button id="btn-char-back" class="btn-text" type="button">← 図鑑</button>
+      </div>
+      <div id="char-body"></div>
+    </section>
+
+    <!-- 相性診断 -->
+    <section id="screen-compat" class="screen" hidden>
+      <h2 class="page-h">相性診断</h2>
+      <p class="notice notice-top">この相性は遊びの目安で、科学的な根拠はありません。</p>
+      <article class="card compat-pick">
+        <label>ひとり目<select id="compat-a"></select></label>
+        <button id="btn-compat-swap" class="swap-btn" type="button" aria-label="ひとり目とふたり目を入れ替える">⇅</button>
+        <label>ふたり目<select id="compat-b"></select></label>
+      </article>
+      <div id="compat-result"></div>
+
+      <h3 class="section-h friends-h">フレンド</h3>
+      <div class="friend-buttons">
+        <button id="btn-share-code" class="btn-secondary" type="button">自分のコードを共有</button>
+        <button id="btn-add-friend" class="btn-secondary" type="button">コードで登録</button>
+      </div>
+      <div id="friends-list" class="history-list"></div>
+    </section>
   </main>
+
+  <!-- 下部のタブバー -->
+  <nav class="tabbar" aria-label="メイン">
+    <button type="button" data-tab="home">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M8.5 10h7M8.5 14h7M8.5 18h4"/></svg>
+      <span>診断</span>
+    </button>
+    <button type="button" data-tab="zukan">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5C4 4.7 4.7 4 5.5 4H11v16H5.5C4.7 20 4 19.3 4 18.5zM20 5.5c0-.8-.7-1.5-1.5-1.5H13v16h5.5c.8 0 1.5-.7 1.5-1.5z"/></svg>
+      <span>図鑑</span>
+    </button>
+    <button type="button" data-tab="compat">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/></svg>
+      <span>相性</span>
+    </button>
+    <button type="button" data-tab="history">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/></svg>
+      <span>履歴</span>
+    </button>
+  </nav>
+
+  <!-- 下から出るシート（フレンド登録など） -->
+  <div id="sheet" class="modal sheet" hidden role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+    <div class="modal-box">
+      <h2 id="sheet-title" class="sheet-title"></h2>
+      <div id="sheet-body"></div>
+    </div>
+  </div>
+
+  <!-- 全員集合（図鑑コンプリートの演出） -->
+  <div id="celebrate" class="celebrate" hidden role="dialog" aria-modal="true" aria-label="図鑑コンプリート"></div>
+
+  <!-- 短いお知らせ -->
+  <div id="toast" class="toast" hidden role="status"></div>
 
   <!-- 結果画像の表示（共有シートが使えない環境用：長押しで保存） -->
   <div id="image-modal" class="modal" hidden role="dialog" aria-modal="true" aria-label="結果画像">

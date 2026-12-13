@@ -69,7 +69,13 @@ export function hydrateSprites(root) {
     const sprite = resolveSprite(canvas.dataset.sprite);
     if (!sprite) continue;
     canvas.classList.add('pixel');
-    drawSprite(canvas, sprite, { animate: canvas.dataset.still === undefined });
+    if (canvas.dataset.locked !== undefined) {
+      // 未発見のキャラ：黒いシルエットだけを描く
+      const shadow = getComputedStyle(canvas).getPropertyValue('--sprite-locked').trim() || '#000';
+      drawReveal(canvas, sprite, 0, shadow);
+    } else {
+      drawSprite(canvas, sprite, { animate: canvas.dataset.still === undefined });
+    }
   }
 }
 

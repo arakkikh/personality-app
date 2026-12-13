@@ -105,3 +105,40 @@ export function getTheme() {
 export function setTheme(theme) {
   write(THEME_KEY, theme);
 }
+
+// ===== フレンド =====
+// { id, name, addedAt, type16: { code, pcts: [E/S/T/J寄りの％ ×4] } | null, bigfive: { E, A, C, S, O } | null }
+const FRIENDS_KEY = `${PREFIX}friends:v1`;
+
+export function getFriends() {
+  return read(FRIENDS_KEY, []);
+}
+
+export function getFriend(id) {
+  return getFriends().find((f) => f.id === id) ?? null;
+}
+
+export function addFriend({ name, type16, bigfive }) {
+  const list = getFriends();
+  const friend = { id: `f${Date.now()}`, name, addedAt: new Date().toISOString(), type16, bigfive };
+  list.push(friend);
+  write(FRIENDS_KEY, list);
+  return friend;
+}
+
+export function renameFriend(id, name) {
+  write(FRIENDS_KEY, getFriends().map((f) => (f.id === id ? { ...f, name } : f)));
+}
+
+export function deleteFriend(id) {
+  write(FRIENDS_KEY, getFriends().filter((f) => f.id !== id));
+}
+
+// ===== その他の設定 =====
+const MY_NAME_KEY = `${PREFIX}my-name`;           // 共有するときに名乗る名前
+const COMPLETE_KEY = `${PREFIX}complete-seen`;    // 全員集合の演出を見たか
+
+export const getMyName = () => read(MY_NAME_KEY, '');
+export const setMyName = (name) => write(MY_NAME_KEY, name);
+export const getCompleteSeen = () => read(COMPLETE_KEY, false);
+export const setCompleteSeen = () => write(COMPLETE_KEY, true);

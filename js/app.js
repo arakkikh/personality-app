@@ -10,6 +10,11 @@ import {
 } from './views.js';
 import { GUARDIANS } from './characters.js';
 import { hydrateSprites, resolveSprite, drawReveal } from './pixel-art.js';
+import { loadJSON, loadCommon as loadCommonData, showLoadError } from './data.js';
+import { $, showScreen } from './ui.js';
+import { ENTRIES } from './collection.js';
+import { renderZukan, initZukan, currentDiscovered, openEntry } from './zukan.js';
+import { openCompat, openAddFriend, initCompat } from './compat-page.js';
 import { createResultImage, shareImage } from './share-image.js';
 
 // 診断の一覧（トップ画面のメニュー）
@@ -34,8 +39,6 @@ const CHOICE_LABELS = [
 const THEMES = ['auto', 'light', 'dark'];
 const THEME_LABELS = { auto: '表示：自動', light: '表示：ライト', dark: '表示：ダーク' };
 
-const $ = (id) => document.getElementById(id);
-
 const state = {
   testId: null,        // 実施中の診断ID
   test: null,          // 読み込んだ質問データ
@@ -48,32 +51,9 @@ const state = {
   compare: { bigfive: {}, type16: {} }, // 履歴で比較中の2件（種類ごと）
 };
 
-async function loadJSON(path) {
-  const res = await fetch(path);
-  if (!res.ok) throw new Error(`${path} を読み込めませんでした（${res.status}）`);
-  return res.json();
-}
-
-function showLoadError(err) {
-  alert(`読み込みに失敗しました。\n${err.message}\n\nローカルで確認する場合は、簡易サーバー経由で開いてください。`);
-}
-
-function showScreen(name) {
-  for (const el of document.querySelectorAll('.screen')) {
-    el.hidden = el.id !== `screen-${name}`;
-  }
-  window.scrollTo(0, 0);
-}
-
-// 結果表示や履歴に使う共通データは、最初の1回だけ読み込む
+// 結果表示や履歴に使う共通データ（data.js で最初の1回だけ読み込む）
 async function loadCommon() {
-  if (state.common) return state.common;
-  const [factorsData, type16Test, typesData] = await Promise.all([
-    loadJSON('data/bigfive-factors.json'),
-    loadJSON('data/type16-questions.json'),
-    loadJSON('data/type16-types.json'),
-  ]);
-  state.common = { factorsData, axes: type16Test.axes, types: typesData.types };
+  state.common = await loadCommonData();
   return state.common;
 }
 
@@ -92,8 +72,6 @@ function renderHome() {
       ${p ? `<button class="menu-sub" type="button" data-restart="${t.id}">最初からやり直す</button>` : ''}`;
   }).join('');
 
-  const n = getHistory().length;
-  $('history-count').textContent = n ? `${n}件の結果を日付ごとに比較` : 'まだ結果はありません';
   showScreen('home');
   hydrateSprites(document.getElementById('screen-home'));
 }
@@ -209,6 +187,7 @@ function goBack() {
 // ===== 採点して保存 =====
 function finishTest() {
   const { test, answers, testId, common } = state;
+  const before = currentDiscovered();
   let record;
   if (test.kind === 'bigfive') {
     const raw = scoreBigFive(test.items, answers, test.scale);
@@ -220,6 +199,26 @@ function finishTest() {
   }
   clearProgress(testId);
   showResult(record);
+  showNewDiscoveries(before);
+}
+
+/** 診断で新しく図鑑に載ったキャラを、結果の下で知らせる */
+function showNewDiscoveries(before) {
+  const after = currentDiscovered();
+  const fresh = ENTRIES.filter((e) => after.has(e.id) && !before.has(e.id));
+  if (!fresh.length) return;
+  const box = $('result-discover');
+  box.innerHTML = `
+    <article class="card discover reveal" style="--d:2s">
+      <div class="discover-h">図鑑に新しいキャラが登録されました <b class="num">+${fresh.length}</b></div>
+      <div class="discover-row">${fresh.map((e) => `
+        <button class="dex-tile" type="button" data-entry="${e.id}" style="--tone:${e.tone}">
+          <span class="stage"><canvas data-sprite="${e.id}" data-still></canvas></span>
+          <span class="dex-name">${escapeHTML(e.name)}</span>
+        </button>`).join('')}</div>
+      <p class="hint">${after.size} / ${ENTRIES.length} 体を発見済み</p>
+    </article>`;
+  hydrateSprites(box);
 }
 
 // ===== 結果の表示（新しい結果・履歴から開いた結果の両方） =====
@@ -229,6 +228,7 @@ function showResult(record, { fromHistory = false } = {}) {
   state.testId = record.testId;
   $('result-title').textContent = fromHistory ? `${record.title}（${formatDateTime(record.date)}）` : record.title;
   $('btn-to-history').hidden = !fromHistory;
+  $('result-discover').innerHTML = '';
 
   if (record.kind === 'bigfive') {
     const estimated = estimateTypeFromBigFive(record.scores, axes);
@@ -376,8 +376,6 @@ $('btn-retry').addEventListener('click', () => startTest(state.testId));
 $('btn-image').addEventListener('click', saveImage);
 $('btn-image-close').addEventListener('click', closeImage);
 $('image-modal').addEventListener('click', (e) => { if (e.target === e.currentTarget) closeImage(); });
-$('btn-history').addEventListener('click', openHistory);
-$('btn-history-home').addEventListener('click', renderHome);
 $('btn-to-history').addEventListener('click', openHistory);
 $('btn-theme').addEventListener('click', cycleTheme);
 
@@ -395,8 +393,32 @@ $('btn-clear-history').addEventListener('click', () => {
   }
 });
 
+// 下部のタブバー
+async function openZukan() {
+  try { renderZukan(await loadCommon()); showScreen('zukan'); } catch (err) { showLoadError(err); }
+}
+const TAB_ACTIONS = { home: renderHome, zukan: openZukan, compat: () => openCompat(), history: openHistory };
+for (const btn of document.querySelectorAll('.tabbar button')) {
+  btn.addEventListener('click', () => TAB_ACTIONS[btn.dataset.tab]());
+}
+// 結果画面の「新しいキャラ」から図鑑の詳細へ
+$('result-discover').addEventListener('click', async (e) => {
+  const t = e.target.closest('[data-entry]');
+  if (t) openEntry(t.dataset.entry, await loadCommon());
+});
+initZukan();
+initCompat();
+
 // OSの設定が変わったとき（「自動」の場合）にグラフの色を追従させる
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => applyTheme(getTheme()));
 
 applyTheme(getTheme());
 renderHome();
+
+// フレンドのURL（?friend=コード&name=名前）から開いたときは、登録画面を出す
+const params = new URLSearchParams(location.search);
+if (params.has('friend')) {
+  const preset = { code: params.get('friend'), name: params.get('name') ?? '' };
+  history.replaceState(null, '', location.pathname); // 再読み込みで何度も出ないよう、URLから消す
+  openCompat().then(() => openAddFriend(preset));
+}
