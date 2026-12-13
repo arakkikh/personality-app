@@ -1,0 +1,18 @@
+{
+  "id": "bigfive-short",
+  "kind": "bigfive",
+  "title": "Big Five 簡易版",
+  "scale": 7,
+  "items": [
+    { "id": "E1", "factor": "E", "text": "初対面の人とも、自分から気軽に話しかけられる", "reverse": false },
+    { "id": "A1", "factor": "A", "text": "困っている人を見ると、自分のことを後回しにしても手を貸したくなる", "reverse": false },
+    { "id": "C1", "factor": "C", "text": "やるべきことは、計画を立てて早めに片づける", "reverse": false },
+    { "id": "S1", "factor": "S", "text": "ささいなことで不安になったり、気分が落ち込んだりしやすい", "reverse": true },
+    { "id": "O1", "factor": "O", "text": "新しいアイデアや抽象的なことについて、あれこれ考えるのが好きだ", "reverse": false },
+    { "id": "E2", "factor": "E", "text": "人が大勢いる場では、なるべく目立たないようにしている", "reverse": true },
+    { "id": "A2", "factor": "A", "text": "他人の事情や気持ちには、あまり関心が向かない", "reverse": true },
+    { "id": "C2", "factor": "C", "text": "物を出しっぱなしにしたり、置き場所を忘れたりすることが多い", "reverse": true },
+    { "id": "S2", "factor": "S", "text": "たいていのことでは動じず、落ち着いていられる", "reverse": false },
+    { "id": "O2", "factor": "O", "text": "芸術や哲学のような話題には、あまり興味がわかない", "reverse": true }
+  ]
+}

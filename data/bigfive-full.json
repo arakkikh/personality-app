@@ -1,0 +1,67 @@
+{
+  "id": "bigfive-full",
+  "kind": "bigfive",
+  "title": "Big Five 詳細版",
+  "scale": 7,
+  "items": [
+    { "id": "E01", "factor": "E", "text": "会話のきっかけを、自分から作るほうだ", "reverse": false },
+    { "id": "A01", "factor": "A", "text": "人の気持ちに共感しやすい", "reverse": false },
+    { "id": "C01", "factor": "C", "text": "準備はいつも早めに済ませておく", "reverse": false },
+    { "id": "S01", "factor": "S", "text": "ストレスを感じやすい", "reverse": true },
+    { "id": "O01", "factor": "O", "text": "想像力が豊かなほうだ", "reverse": false },
+
+    { "id": "E02", "factor": "E", "text": "口数は少ないほうだ", "reverse": true },
+    { "id": "A02", "factor": "A", "text": "他人の悩みには、あまり興味がわかない", "reverse": true },
+    { "id": "C02", "factor": "C", "text": "物を出しっぱなしにしがちだ", "reverse": true },
+    { "id": "S02", "factor": "S", "text": "たいていの時間、リラックスして過ごしている", "reverse": false },
+    { "id": "O02", "factor": "O", "text": "抽象的な考えを理解するのは苦手だ", "reverse": true },
+
+    { "id": "E03", "factor": "E", "text": "集まりでは、いろいろな人と話して回る", "reverse": false },
+    { "id": "A03", "factor": "A", "text": "困っている人がいると、つい手を差し伸べたくなる", "reverse": false },
+    { "id": "C03", "factor": "C", "text": "細かいところまで気を配る", "reverse": false },
+    { "id": "S03", "factor": "S", "text": "ささいなことが気になって、心配になる", "reverse": true },
+    { "id": "O03", "factor": "O", "text": "新しいアイデアを思いつくのが得意だ", "reverse": false },
+
+    { "id": "E04", "factor": "E", "text": "できれば目立つことは避けたい", "reverse": true },
+    { "id": "A04", "factor": "A", "text": "人の話は、最後まで丁寧に聞く", "reverse": false },
+    { "id": "C04", "factor": "C", "text": "身の回りをきちんと整理しておくのが好きだ", "reverse": false },
+    { "id": "S04", "factor": "S", "text": "気分がころころ変わる", "reverse": true },
+    { "id": "O04", "factor": "O", "text": "いろいろなことに好奇心がわく", "reverse": false },
+
+    { "id": "E05", "factor": "E", "text": "人の輪の中心にいても、気にならない", "reverse": false },
+    { "id": "A05", "factor": "A", "text": "相手の気持ちを考えずに、思ったことを言ってしまうことがある", "reverse": true },
+    { "id": "C05", "factor": "C", "text": "面倒なことは後回しにしてしまう", "reverse": true },
+    { "id": "S05", "factor": "S", "text": "予想外のことがあると、動揺しやすい", "reverse": true },
+    { "id": "O05", "factor": "O", "text": "理論的・哲学的な話には、あまり興味がない", "reverse": true },
+
+    { "id": "E06", "factor": "E", "text": "知らない人が多い場では、居心地の悪さを感じる", "reverse": true },
+    { "id": "A06", "factor": "A", "text": "一緒にいる人が心地よく過ごせているか、気にかける", "reverse": false },
+    { "id": "C06", "factor": "C", "text": "やると決めたことは、最後までやり遂げる", "reverse": false },
+    { "id": "S06", "factor": "S", "text": "気分が落ち込むことは、めったにない", "reverse": false },
+    { "id": "O06", "factor": "O", "text": "複雑な考えでも、理解するのは早いほうだ", "reverse": false },
+
+    { "id": "E07", "factor": "E", "text": "人と一緒にいると、気分が明るくなる", "reverse": false },
+    { "id": "A07", "factor": "A", "text": "他人の喜びを、自分のことのようにうれしく感じる", "reverse": false },
+    { "id": "C07", "factor": "C", "text": "片づけや整理整頓は苦手だ", "reverse": true },
+    { "id": "S07", "factor": "S", "text": "イライラしやすい", "reverse": true },
+    { "id": "O07", "factor": "O", "text": "美術や音楽、文学に心を動かされる", "reverse": false },
+
+    { "id": "E08", "factor": "E", "text": "自分のことは、あまり人に話さない", "reverse": true },
+    { "id": "A08", "factor": "A", "text": "正直なところ、他人のことはどうでもいいと感じることがある", "reverse": true },
+    { "id": "C08", "factor": "C", "text": "決まった手順やルールは、きちんと守る", "reverse": false },
+    { "id": "S08", "factor": "S", "text": "気分がふさぎこむことが多い", "reverse": true },
+    { "id": "O08", "factor": "O", "text": "想像をふくらませるのは、得意ではない", "reverse": true },
+
+    { "id": "E09", "factor": "E", "text": "注目を浴びることに抵抗がない", "reverse": false },
+    { "id": "A09", "factor": "A", "text": "誰に対しても、思いやりを持って接したい", "reverse": false },
+    { "id": "C09", "factor": "C", "text": "やるべきことを、うっかり忘れてしまうことがある", "reverse": true },
+    { "id": "S09", "factor": "S", "text": "物事を悪いほうに考えがちだ", "reverse": true },
+    { "id": "O09", "factor": "O", "text": "物事についてじっくり考える時間が好きだ", "reverse": false },
+
+    { "id": "E10", "factor": "E", "text": "大勢の前では、つい黙ってしまう", "reverse": true },
+    { "id": "A10", "factor": "A", "text": "人を見下したような態度をとってしまうことがある", "reverse": true },
+    { "id": "C10", "factor": "C", "text": "作業には、すぐに取りかかるほうだ", "reverse": false },
+    { "id": "S10", "factor": "S", "text": "周りの出来事に、心がかき乱されやすい", "reverse": true },
+    { "id": "O10", "factor": "O", "text": "新しい言葉や表現に出会うと、使ってみたくなる", "reverse": false }
+  ]
+}

@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <meta id="theme-color" name="theme-color" content="#f6f5f2">
+  <title>性格診断 — Big Five ＆ 16タイプ</title>
+  <script>
+    // 画面のちらつきを防ぐため、保存されたテーマを描画前に反映する
+    try {
+      var t = JSON.parse(localStorage.getItem('personality-app:theme') || '"auto"');
+      if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+    } catch (e) {}
+  </script>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <main id="app">
+    <!-- トップ画面 -->
+    <section id="screen-home" class="screen">
+      <div class="home-top">
+        <button id="btn-theme" class="theme-btn" type="button" aria-label="表示テーマを切り替える">表示：自動</button>
+      </div>
+      <header class="home-header">
+        <h1>性格診断</h1>
+        <p class="lead">Big Five と 16タイプ（MBTI風）で、自分の傾向を知る。</p>
+      </header>
+
+      <!-- 診断メニュー（js/app.js で描画。途中保存があれば「続きから」を表示） -->
+      <div id="menu" class="menu"></div>
+
+      <button id="btn-history" class="menu-card menu-history" type="button">
+        <span class="menu-title">診断の履歴</span>
+        <span id="history-count" class="menu-meta">過去の結果を日付ごとに比較</span>
+      </button>
+
+      <p class="notice">
+        この診断は医学的診断ではなく、自己理解のための目安です。<br>
+        16タイプ診断は独自の質問によるもので、公式MBTI®とは関係ありません。<br>
+        回答と結果は、この端末のブラウザ内にだけ保存されます。
+      </p>
+    </section>
+
+    <!-- 質問画面 -->
+    <section id="screen-quiz" class="screen" hidden>
+      <div class="quiz-top">
+        <button id="btn-back" class="btn-text" type="button">← 戻る</button>
+        <span id="progress-text" class="progress-text">1 / 10</span>
+        <button id="btn-quit" class="btn-text btn-text-right" type="button">中断</button>
+      </div>
+      <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100">
+        <div id="progress-bar" class="progress-bar"></div>
+      </div>
+
+      <p id="question-text" class="question"></p>
+
+      <div id="choices" class="choices" role="radiogroup"></div>
+    </section>
+
+    <!-- 結果画面 -->
+    <section id="screen-result" class="screen" hidden>
+      <h2 class="result-h">診断結果</h2>
+      <p id="result-title" class="result-sub"></p>
+
+      <p class="notice notice-top">この結果は医学的診断ではなく、自己理解のための目安です。</p>
+
+      <div id="result-body"></div>
+
+      <button id="btn-image" class="btn-secondary" type="button">結果を画像で保存</button>
+      <button id="btn-retry" class="btn-secondary" type="button">もう一度診断する</button>
+      <button id="btn-to-history" class="btn-secondary" type="button" hidden>履歴に戻る</button>
+      <button id="btn-home" class="btn-primary" type="button">トップに戻る</button>
+    </section>
+
+    <!-- 履歴画面 -->
+    <section id="screen-history" class="screen" hidden>
+      <div class="screen-top">
+        <button id="btn-history-home" class="btn-text" type="button">← トップ</button>
+      </div>
+      <h2 class="result-h">診断の履歴</h2>
+      <div class="tabs" role="tablist">
+        <button class="tab active" type="button" role="tab" data-kind="bigfive">Big Five</button>
+        <button class="tab" type="button" role="tab" data-kind="type16">16タイプ</button>
+      </div>
+      <div id="history-body"></div>
+      <button id="btn-clear-history" class="btn-danger-text" type="button">履歴をすべて削除</button>
+    </section>
+  </main>
+
+  <!-- 結果画像の表示（共有シートが使えない環境用：長押しで保存） -->
+  <div id="image-modal" class="modal" hidden role="dialog" aria-modal="true" aria-label="結果画像">
+    <div class="modal-box">
+      <img id="image-preview" alt="診断結果の画像">
+      <p id="image-hint">画像を長押しして「写真に保存」を選んでください。</p>
+      <a id="image-download" class="btn-secondary btn-link" download="personality-result.png">画像をダウンロード</a>
+      <button id="btn-image-close" class="btn-primary" type="button">閉じる</button>
+    </div>
+  </div>
+
+  <!-- グラフ描画ライブラリ（バージョン固定・改ざん防止のハッシュ付き） -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.3/dist/chart.umd.min.js"
+          integrity="sha384-15+MaZPOQzB6LgzespevqKOM2SRE6r5627BhWsFOtm0OQQS0adbw35Gsmt3mxPVE"
+          crossorigin="anonymous"></script>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
